@@ -1,0 +1,258 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1f6feb">
+<title>徒步轨迹 · 跟随</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:-apple-system,PingFang SC,sans-serif;color:#222;-webkit-tap-highlight-color:transparent}
+#app{display:flex;height:100%}
+#side{width:340px;display:flex;flex-direction:column;border-right:1px solid #e3e3e3;background:#fafafa;z-index:1000}
+#side header{padding:12px 12px 8px;border-bottom:1px solid #eee}
+#side h1{font-size:16px;margin:0 0 8px;display:flex;align-items:center}#side h1 small{font-weight:400;color:#888;margin-left:6px}
+#closeList{margin-left:auto;display:none;border:0;background:none;font-size:22px}
+#q{width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px}
+.tools{display:flex;gap:6px;margin-top:8px;align-items:center;font-size:12px;color:#666}
+.tools select,.tools button{font-size:12px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;background:#fff}
+#sel{margin-left:auto}
+#list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.row{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #f0f0f0;cursor:pointer;align-items:flex-start}
+.row:hover{background:#f0f4fa}.row.focus{background:#e6effb}
+.row input{margin-top:3px;width:18px;height:18px}
+.sw{width:10px;height:10px;border-radius:2px;margin-top:6px;flex:none;background:#ddd}
+.nm{font-size:14px;font-weight:600;line-height:1.35}.mt{font-size:12px;color:#777;margin-top:2px}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+#map{flex:1;min-height:200px}
+#detail{height:290px;border-top:1px solid #e3e3e3;display:flex;overflow:hidden;background:#fff}
+#info{width:380px;padding:12px 14px;overflow:auto;border-right:1px solid #eee}
+#info h2{font-size:15px;margin:0 0 4px}.sub{font-size:12px;color:#777;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:#f6f7f9;border-radius:6px;padding:6px 8px}.stat b{display:block;font-size:15px}.stat span{font-size:11px;color:#777}
+#marks{font-size:13px}#marks div{padding:4px 0;cursor:pointer;border-bottom:1px dashed #eee}
+#right{flex:1;display:flex;flex-direction:column;min-width:0;padding:8px 12px}
+#prof{height:140px;width:100%;flex:none}
+#cmp{font-size:12px;flex:1;overflow:auto;margin-top:6px}#cmp table{border-collapse:collapse;width:100%}#cmp td,#cmp th{padding:2px 6px;text-align:right;border-bottom:1px solid #f0f0f0}#cmp td:first-child,#cmp th:first-child{text-align:left}
+.empty{color:#999;font-size:13px;padding:20px}a{color:#1f6feb}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;background:#1f6feb;color:#fff;cursor:pointer}
+.btn.stop{background:#d1242f}.btn.ghost{background:#fff;color:#1f6feb;border:1px solid #1f6feb}
+#fabs{position:absolute;right:12px;bottom:12px;z-index:900;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#fabs button{box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#openList{display:none}
+/* follow HUD */
+#hud{position:absolute;left:10px;right:10px;top:10px;z-index:950;background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);padding:10px 12px;display:none}
+#hud.off{background:#ffe3e3;border:2px solid #d1242f}
+#hud .big{display:flex;gap:10px}#hud .big div{flex:1}#hud .big b{display:block;font-size:20px}#hud .big span{font-size:11px;color:#666}
+#hud .line{font-size:13px;margin-top:6px;color:#333}#hud .warn{color:#d1242f;font-weight:700}
+#hud .row2{display:flex;gap:10px;align-items:center}
+#compass{width:84px;height:84px;flex:none;position:relative}
+#compass svg{width:100%;height:100%}
+#hud .big{flex:1}
+.me-ico{width:40px;height:40px}
+@media (max-width:760px){
+  #side{position:fixed;inset:0;width:auto;display:none}#side.open{display:flex}
+  #closeList{display:block}#openList{display:block}
+  #detail{height:auto;max-height:42%;flex-direction:column;overflow:auto}
+  #info{width:auto;border-right:0}#right{display:none}
+  #detail.hidden{display:none}
+}
+</style></head><body><div id="app">
+<aside id="side"><header><h1>徒步轨迹 <small id="cnt"></small><button id="closeList" aria-label="关闭">✕</button></h1>
+<input id="q" placeholder="搜索线路名…">
+<div class="tools">排序 <select id="sort"><option value="date">最新</option><option value="km">距离</option><option value="gain">爬升</option></select>
+<button id="clr">清空选择</button><span id="sel"></span></div></header>
+<div id="list"></div></aside>
+<section id="main"><div id="map"></div>
+<div id="hud"></div>
+<div id="fabs"><button class="btn ghost" id="openList">☰ 线路</button><button class="btn" id="followBtn" style="display:none">▶ 开始跟随</button></div>
+<div id="detail"><div id="info"><div class="empty">勾选线路后，会用不同颜色画在地图上；点线路名查看详情，并且可以「开始跟随」。</div></div>
+<div id="right"><canvas id="prof"></canvas><div id="cmp"></div></div></div></section></div>
+<script>
+// ---------- coordinates: phone GPS is WGS84, AMap tiles are GCJ-02 ----------
+const A = 6378245.0, EE = 0.00669342162296594323;
+function tLat(x, y) { let r = -100 + 2*x + 3*y + .2*y*y + .1*x*y + .2*Math.sqrt(Math.abs(x)); r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI))*2/3; r += (20*Math.sin(y*Math.PI) + 40*Math.sin(y/3*Math.PI))*2/3; r += (160*Math.sin(y/12*Math.PI) + 320*Math.sin(y*Math.PI/30))*2/3; return r; }
+function tLng(x, y) { let r = 300 + x + 2*y + .1*x*x + .1*x*y + .1*Math.sqrt(Math.abs(x)); r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI))*2/3; r += (20*Math.sin(x*Math.PI) + 40*Math.sin(x/3*Math.PI))*2/3; r += (150*Math.sin(x/12*Math.PI) + 300*Math.sin(x/30*Math.PI))*2/3; return r; }
+function wgs2gcj(lat, lng) {
+  if (lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271) return [lat, lng];
+  let dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
+  const rad = lat / 180 * Math.PI, m = 1 - EE * Math.sin(rad) ** 2, s = Math.sqrt(m);
+  dLat = dLat * 180 / ((A * (1 - EE)) / (m * s) * Math.PI); dLng = dLng * 180 / (A / s * Math.cos(rad) * Math.PI);
+  return [lat + dLat, lng + dLng];
+}
+// ---------- state ----------
+const PALETTE = ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#9a6324','#800000','#469990','#000075','#bfef45'];
+let INDEX = [], byK = {}, cache = {}, selected = new Map(), focus = null, freeColors = [...PALETTE];
+const fmtDur = m => `${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}m`, km = m => (m/1000).toFixed(2);
+const map = L.map('map', {preferCanvas: true, zoomControl: false});
+L.control.zoom({position: 'topright'}).addTo(map);
+const amap = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {subdomains: '1234', maxZoom: 18, attribution: '© 高德地图'});
+const sat = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {subdomains: '1234', maxZoom: 18});
+amap.addTo(map); L.control.layers({'高德地图': amap, '高德卫星': sat}, null, {position: 'topright'}).addTo(map); L.control.scale({imperial: false}).addTo(map);
+const bg = L.layerGroup().addTo(map), fg = L.layerGroup().addTo(map), me = L.layerGroup().addTo(map);
+const isMobile = () => matchMedia('(max-width:760px)').matches;
+async function load(k) { if (!cache[k]) cache[k] = await (await fetch(`t/${k}.json`)).json(); return cache[k]; }
+// ---------- list ----------
+function renderList() {
+  const q = document.getElementById('q').value.trim(), s = document.getElementById('sort').value;
+  let rows = INDEX.filter(d => !q || d.name.includes(q));
+  rows.sort((a, b) => s === 'km' ? b.km - a.km : s === 'gain' ? b.gain - a.gain : b.date.localeCompare(a.date));
+  document.getElementById('list').innerHTML = rows.map(d => `<div class="row${d.k === focus ? ' focus' : ''}" data-k="${d.k}">
+    <input type="checkbox" ${selected.has(d.k) ? 'checked' : ''}><div class="sw" style="background:${selected.get(d.k) || '#ddd'}"></div>
+    <div><div class="nm">${d.name}</div><div class="mt">${d.date.slice(0,10)} · ${d.km} km · ↑${d.gain} m · ${fmtDur(d.min)}</div></div></div>`).join('');
+  document.getElementById('cnt').textContent = `${rows.length} 条`;
+  document.getElementById('sel').textContent = selected.size ? `已选 ${selected.size}` : '';
+}
+document.getElementById('list').addEventListener('click', async e => {
+  const row = e.target.closest('.row'); if (!row) return; const k = row.dataset.k;
+  if (e.target.tagName === 'INPUT') { await toggle(k, e.target.checked); if (e.target.checked) focus = k; await redraw(); fitSelected(); }
+  else { await setFocus(k); if (isMobile()) document.getElementById('side').classList.remove('open'); }
+});
+document.getElementById('q').oninput = renderList; document.getElementById('sort').onchange = renderList;
+document.getElementById('clr').onclick = async () => { selected.clear(); freeColors = [...PALETTE]; focus = null; await redraw(); };
+document.getElementById('openList').onclick = () => document.getElementById('side').classList.add('open');
+document.getElementById('closeList').onclick = () => document.getElementById('side').classList.remove('open');
+async function toggle(k, on) {
+  if (on && !selected.has(k)) { await load(k); selected.set(k, freeColors.shift() || PALETTE[selected.size % PALETTE.length]); }
+  if (!on && selected.has(k)) { freeColors.unshift(selected.get(k)); selected.delete(k); if (focus === k) focus = [...selected.keys()].at(-1) || null; }
+}
+async function setFocus(k, fit = true) {
+  await toggle(k, true); focus = k; await redraw();
+  if (fit) map.fitBounds(L.latLngBounds(cache[k].segs.flat().map(p => [p[0], p[1]])), {padding: [30, 30]});
+}
+function fitSelected() { const pts = [...selected.keys()].flatMap(k => cache[k].segs.flat().map(p => [p[0], p[1]])); if (pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [30, 30]}); }
+// ---------- map + detail ----------
+async function redraw() {
+  fg.clearLayers();
+  for (const [k, c] of selected) {
+    const d = cache[k], t = byK[k], f = k === focus;
+    d.segs.forEach(s => L.polyline(s.map(p => [p[0], p[1]]), {color: c, weight: f ? 6 : 4, opacity: f ? .95 : .75}).on('click', () => setFocus(k, false)).addTo(fg));
+    const s0 = d.segs[0][0], e = d.segs.at(-1).at(-1);
+    L.circleMarker([s0[0], s0[1]], {radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1}).bindTooltip(t.name + ' 起点').addTo(fg);
+    L.circleMarker([e[0], e[1]], {radius: 7, color: c, weight: 3, fillColor: '#fff', fillOpacity: 1}).bindTooltip(t.name + ' 终点').addTo(fg);
+    if (f) d.marks.forEach(m => L.circleMarker(m.ll, {radius: 6, color: '#fff', weight: 1.5, fillColor: '#222', fillOpacity: .9}).bindPopup(`<b>${m.no}. ${m.text || ''}</b><br>${km(m.dist)} km · 海拔 ${m.ele} m`).addTo(fg));
+  }
+  renderList(); renderDetail();
+  document.getElementById('followBtn').style.display = focus ? '' : 'none';
+}
+function renderDetail() {
+  const info = document.getElementById('info'), det = document.getElementById('detail');
+  det.classList.toggle('hidden', !focus || following);
+  if (!focus) { info.innerHTML = '<div class="empty">勾选线路后，会用不同颜色画在地图上；点线路名查看详情，并且可以「开始跟随」。</div>'; drawProf(); renderCmp(); return; }
+  const d = cache[focus], t = byK[focus], c = selected.get(focus);
+  info.innerHTML = `<h2><span style="color:${c}">■</span> ${t.name}</h2>
+   <div class="sub">${t.date} · ${t.recorder || ''} · <a href="${t.url}" target="_blank">两步路原页</a> · <a href="${navUrl(t.start, t.name + '起点')}" target="_blank">高德导航到起点</a></div>
+   <div class="stats"><div class="stat"><b>${t.km} km</b><span>距离</span></div><div class="stat"><b>${fmtDur(t.min)}</b><span>用时</span></div>
+   <div class="stat"><b>${(t.km / (t.min / 60)).toFixed(1)} km/h</b><span>平均速度</span></div>
+   <div class="stat"><b>↑${t.gain} m</b><span>累计爬升</span></div><div class="stat"><b>↓${t.loss} m</b><span>累计下降</span></div><div class="stat"><b>${t.maxEle} m</b><span>最高海拔</span></div></div>
+   <div id="marks">${d.marks.length ? '<b>标注点</b>' + d.marks.map((m, i) => `<div data-i="${i}">${m.no}. ${m.text || '（无备注）'} <span style="color:#999">· ${km(m.dist)} km · ${m.ele} m</span></div>`).join('') : '<span style="color:#999">没有标注点</span>'}</div>`;
+  info.querySelectorAll('#marks div').forEach(el => el.onclick = () => { const m = d.marks[el.dataset.i]; map.setView(m.ll, 17); L.popup().setLatLng(m.ll).setContent(`<b>${m.no}. ${m.text || ''}</b>`).openOn(map); });
+  drawProf(); renderCmp();
+}
+function navUrl(ll, name) { return `https://uri.amap.com/navigation?to=${ll[1]},${ll[0]},${encodeURIComponent(name)}&mode=walk&coordinate=gaode&callnative=1`; }
+function drawProf(pos) {
+  const cv = document.getElementById('prof'), r = cv.getBoundingClientRect(), g = cv.getContext('2d');
+  if (!r.width) return; cv.width = r.width * 2; cv.height = r.height * 2; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, r.width, r.height);
+  const ks = [...selected.keys()]; if (!ks.length) return;
+  const W = r.width, H = r.height, P = 34, prof = k => cache[k].segs.flat().filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 300)) === 0);
+  const xm = Math.max(...ks.map(k => cache[k].segs.at(-1).at(-1)[2])), ys = ks.flatMap(k => prof(k).map(p => p[3])), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  g.font = '11px sans-serif'; g.fillStyle = '#666'; g.fillText('海拔剖面（横轴：距离）', P, 12); g.fillText(y1 + ' m', 0, 26); g.fillText(y0 + ' m', 0, H - 18); g.fillText((xm / 1000).toFixed(1) + ' km', W - 48, H - 4);
+  for (const k of ks) { g.beginPath(); prof(k).forEach((p, i) => { const x = P + (W - P - 6) * p[2] / xm, y = (H - 18) - (H - 40) * (p[3] - y0) / ((y1 - y0) || 1); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = selected.get(k); g.lineWidth = k === focus ? 2.2 : 1.2; g.stroke(); }
+}
+function renderCmp() {
+  const ks = [...selected.keys()], el = document.getElementById('cmp');
+  el.innerHTML = ks.length < 2 ? '' : '<table><tr><th>对比</th><th>日期</th><th>km</th><th>用时</th><th>爬升</th><th>最高</th></tr>' + ks.map(k => { const t = byK[k];
+    return `<tr><td><span style="color:${selected.get(k)}">■</span> ${t.name}</td><td>${t.date.slice(0,10)}</td><td>${t.km}</td><td>${fmtDur(t.min)}</td><td>${t.gain}</td><td>${t.maxEle}</td></tr>`; }).join('') + '</table>';
+}
+// ---------- follow mode ----------
+let following = false, watchId = null, wakeLock = null, autoCenter = true, wasOff = false, lastBuzz = 0, meDot, meAcc;
+const OFF_M = 50;
+function project(lat, lng, segs) {
+  // nearest point on the route polyline, in local metres; returns {dist (m off route), along (m from start)}
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540; let best = {dist: Infinity, along: 0};
+  for (const s of segs) for (let i = 0; i + 1 < s.length; i++) {
+    const ax = (s[i][1] - lng) * kx, ay = (s[i][0] - lat) * ky, bx = (s[i + 1][1] - lng) * kx, by = (s[i + 1][0] - lat) * ky;
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; let u = L2 ? -(ax * dx + ay * dy) / L2 : 0; u = Math.max(0, Math.min(1, u));
+    const px = ax + u * dx, py = ay + u * dy, dd = Math.hypot(px, py);
+    if (dd < best.dist) best = {dist: dd, along: s[i][2] + u * (s[i + 1][2] - s[i][2]), ll: [s[i][0] + u * (s[i + 1][0] - s[i][0]), s[i][1] + u * (s[i + 1][1] - s[i][1])]};
+  }
+  return best;
+}
+
+function pointAt(segs, along) { for (const s of segs) for (let i = 0; i + 1 < s.length; i++) if (s[i + 1][2] >= along) { const u = (along - s[i][2]) / ((s[i + 1][2] - s[i][2]) || 1); return [s[i][0] + u * (s[i + 1][0] - s[i][0]), s[i][1] + u * (s[i + 1][1] - s[i][1])]; } const e = segs.at(-1).at(-1); return [e[0], e[1]]; }
+function bearing(a, b) { const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r), x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r); return (Math.atan2(y, x) / r + 360) % 360; }
+const DIRS = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'], dirName = b => DIRS[Math.round(b / 45) % 8];
+// ---- compass: iOS gives webkitCompassHeading after a permission tap; Android gives deviceorientationabsolute alpha ----
+let heading = null, lastFix = null, targetBrg = null;
+function onOrient(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+  else if (e.absolute && typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
+  if (h == null) return;
+  const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  heading = (h + so + 360) % 360; drawCompass(); updateMeIcon();
+}
+async function startCompass() {
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return; } } catch (e) { return; }
+  if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOrient); else addEventListener('deviceorientation', onOrient);
+}
+function stopCompass() { removeEventListener('deviceorientationabsolute', onOrient); removeEventListener('deviceorientation', onOrient); heading = null; }
+function drawCompass() {
+  const el = document.getElementById('compass'); if (!el) return;
+  const h = heading ?? 0, rose = -h, arrow = targetBrg == null ? null : targetBrg - h;
+  el.innerHTML = `<svg viewBox="-50 -50 100 100"><circle r="46" fill="#fff" stroke="#ccc" stroke-width="2"/>
+    <g transform="rotate(${rose})"><text y="-32" text-anchor="middle" font-size="13" font-weight="700" fill="#d1242f">N</text><text y="40" text-anchor="middle" font-size="10" fill="#888">S</text><text x="36" y="4" text-anchor="middle" font-size="10" fill="#888">E</text><text x="-36" y="4" text-anchor="middle" font-size="10" fill="#888">W</text></g>
+    ${arrow == null ? '' : `<g transform="rotate(${arrow})"><path d="M0,-30 L11,8 L0,2 L-11,8 Z" fill="${wasOff ? '#d1242f' : '#1a7f37'}"/></g>`}
+    <circle r="3" fill="#333"/>${heading == null ? '<text y="22" text-anchor="middle" font-size="8" fill="#999">无罗盘·北向上</text>' : ''}</svg>`;
+}
+function meIconHtml() { const h = heading; return `<svg class="me-ico" viewBox="-20 -20 40 40">${h == null ? '' : `<g transform="rotate(${h})"><path d="M0,-19 L9,-2 L-9,-2 Z" fill="#1f6feb" opacity=".55"/></g>`}<circle r="8" fill="#1f6feb" stroke="#fff" stroke-width="3"/></svg>`; }
+function updateMeIcon() { if (meDot) meDot.setIcon(L.divIcon({html: meIconHtml(), className: '', iconSize: [40, 40], iconAnchor: [20, 20]})); }
+
+async function startFollow() {
+  if (!('geolocation' in navigator)) return alert('这个浏览器不支持定位');
+  startCompass(); following = true; autoCenter = true; document.getElementById('hud').style.display = 'block';
+  document.getElementById('hud').innerHTML = '<div class="line">正在获取定位…（第一次会询问定位权限，请选「允许」）</div>';
+  const b = document.getElementById('followBtn'); b.textContent = '■ 停止跟随'; b.classList.add('stop'); renderDetail();
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  watchId = navigator.geolocation.watchPosition(onPos, err => { document.getElementById('hud').innerHTML = `<div class="line warn">定位失败：${err.message}（请检查定位权限，并确认网页是 https 打开的）</div>`; }, {enableHighAccuracy: true, maximumAge: 2000, timeout: 30000});
+}
+function stopFollow() {
+  following = false; if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null;
+  stopCompass(); try { wakeLock?.release(); } catch (e) {} wakeLock = null; me.clearLayers(); meDot = meAcc = null;
+  document.getElementById('hud').style.display = 'none'; const b = document.getElementById('followBtn'); b.textContent = '▶ 开始跟随'; b.classList.remove('stop'); renderDetail();
+}
+document.addEventListener('visibilitychange', async () => { if (following && document.visibilityState === 'visible') { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) {} } });
+document.getElementById('followBtn').onclick = () => following ? stopFollow() : startFollow();
+map.on('dragstart', () => { if (following) autoCenter = false; });
+function onPos(p) {
+  const [lat, lng] = wgs2gcj(p.coords.latitude, p.coords.longitude), acc = p.coords.accuracy;
+  if (!meDot) { meAcc = L.circle([lat, lng], {radius: acc, color: '#1f6feb', weight: 1, fillOpacity: .12, interactive: false}).addTo(me); meDot = L.marker([lat, lng], {icon: L.divIcon({html: meIconHtml(), className: '', iconSize: [40, 40], iconAnchor: [20, 20]}), interactive: false}).addTo(me); map.setView([lat, lng], 17); }
+  meDot.setLatLng([lat, lng]); meAcc.setLatLng([lat, lng]).setRadius(acc);
+  if (autoCenter) map.panTo([lat, lng], {animate: true});
+  const d = cache[focus], t = byK[focus], total = d.segs.at(-1).at(-1)[2], pr = project(lat, lng, d.segs);
+  const off = pr.dist > OFF_M + Math.min(acc, 30), next = d.marks.find(m => m.dist > pr.along + 10);
+  const target = off ? pr.ll : pointAt(d.segs, Math.min(total, pr.along + 40)); targetBrg = bearing([lat, lng], target);
+  const turn = heading == null ? null : ((targetBrg - heading + 540) % 360) - 180;
+  const turnTxt = turn == null ? '' : Math.abs(turn) < 20 ? '方向正确' : (turn > 0 ? `向右转 ${Math.round(turn)}°` : `向左转 ${Math.round(-turn)}°`);
+  const hud = document.getElementById('hud'); hud.classList.toggle('off', off);
+  const now = Date.now();
+  if (off && (!wasOff || now - lastBuzz > 30000)) { navigator.vibrate?.([400, 150, 400]); lastBuzz = now; }
+  wasOff = off;
+  hud.innerHTML = `<div class="row2"><div id="compass"></div><div class="big" style="display:flex;gap:10px"><div><b>${km(pr.along)}</b><span>已走 km</span></div><div><b>${km(Math.max(0, total - pr.along))}</b><span>剩余 km</span></div><div><b>${Math.round(pr.dist)} m</b><span>离线路</span></div></div></div>
+    <div class="line">${off ? '回到线路' : '前进方向'}：朝<b>${dirName(targetBrg)}</b>（${Math.round(targetBrg)}°）${turnTxt ? ' · <b>' + turnTxt + '</b>' : ''}</div>
+    ${off ? `<div class="line warn">⚠ 已偏离线路 ${Math.round(pr.dist)} 米</div>` : ''}
+    ${pr.dist > 300 ? `<div class="line">还没到起点 · <a href="${navUrl(t.start, t.name + '起点')}" target="_blank">高德导航到起点</a></div>` : ''}
+    ${next ? `<div class="line">下一个标注点：${next.no}. ${next.text || '（无备注）'} · 还有 ${km(next.dist - pr.along)} km</div>` : ''}
+    <div class="line" style="color:#888;font-size:11px">${t.name} · 定位精度 ±${Math.round(acc)} m${autoCenter ? '' : ' · <a href="#" id="recenter">回到我的位置</a>'}</div>`;
+  drawCompass(); document.getElementById('recenter')?.addEventListener('click', e => { e.preventDefault(); autoCenter = true; map.panTo([lat, lng]); });
+}
+// test hook: window.__fakePos(latWGS, lngWGS, acc) drives onPos without GPS
+window.__fakePos = (la, lo, acc = 8) => onPos({coords: {latitude: la, longitude: lo, accuracy: acc}});
+// ---------- boot ----------
+(async () => {
+  INDEX = await (await fetch('index.json')).json(); byK = Object.fromEntries(INDEX.map(d => [d.k, d]));
+  INDEX.forEach(d => L.polyline([d.start, d.end], {opacity: 0}).addTo(bg));
+  INDEX.forEach(d => L.circleMarker(d.start, {radius: 4, color: '#888', weight: 1, fillColor: '#bbb', fillOpacity: .8}).bindTooltip(d.name).on('click', () => setFocus(d.k)).addTo(bg));
+  map.fitBounds(L.latLngBounds(INDEX.map(d => d.start)), {padding: [30, 30]});
+  renderList(); if (!isMobile() && INDEX.length) await setFocus(INDEX[0].k, false);
+})();
+addEventListener('resize', () => drawProf());
+</script></body></html>
