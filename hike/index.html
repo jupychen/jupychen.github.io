@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:-apple-system,PingFang SC,sans-serif;color:#222;-webkit-tap-highlight-color:transparent}
 #app{display:flex;height:100%}
-#side{width:340px;display:flex;flex-direction:column;border-right:1px solid #e3e3e3;background:#fafafa;z-index:1000}
+#side{width:340px;display:flex;flex-direction:column;border-right:1px solid #e3e3e3;background:#fafafa;z-index:2000}
 #side header{padding:12px 12px 8px;border-bottom:1px solid #eee}
 #side h1{font-size:16px;margin:0 0 8px;display:flex;align-items:center}#side h1 small{font-weight:400;color:#888;margin-left:6px}
 #closeList{margin-left:auto;display:none;border:0;background:none;font-size:22px}
@@ -40,7 +40,7 @@
 #fabs button{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #openList{display:none}
 /* follow HUD */
-#hud{position:absolute;left:10px;right:10px;top:10px;z-index:950;background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);padding:10px 12px;display:none}
+#hud{position:absolute;left:10px;right:10px;top:10px;z-index:1100;background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);padding:10px 12px;display:none}
 #hud.off{background:#ffe3e3;border:2px solid #d1242f}
 #hud .big{display:flex;gap:10px}#hud .big div{flex:1}#hud .big b{display:block;font-size:20px}#hud .big span{font-size:11px;color:#666}
 #hud .line{font-size:13px;margin-top:6px;color:#333}#hud .warn{color:#d1242f;font-weight:700}
@@ -50,7 +50,8 @@
 #hud .big{flex:1}
 .me-ico{width:40px;height:40px}
 @media (max-width:760px){
-  #side{position:fixed;inset:0;width:auto;display:none}#side.open{display:flex}
+  #side{position:fixed;inset:0;width:auto;display:none;z-index:3000}
+  .leaflet-control-zoom{display:none}#side.open{display:flex}
   #closeList{display:block}#openList{display:block}
   #detail{height:auto;max-height:42%;flex-direction:column;overflow:auto}
   #info{width:auto;border-right:0}#right{display:none}
@@ -87,7 +88,7 @@ const map = L.map('map', {preferCanvas: true, zoomControl: false});
 L.control.zoom({position: 'topright'}).addTo(map);
 const amap = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {subdomains: '1234', maxZoom: 18, attribution: '© 高德地图'});
 const sat = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {subdomains: '1234', maxZoom: 18});
-amap.addTo(map); L.control.layers({'高德地图': amap, '高德卫星': sat}, null, {position: 'topright'}).addTo(map); L.control.scale({imperial: false}).addTo(map);
+amap.addTo(map); L.control.layers({'高德地图': amap, '高德卫星': sat}, null, {position: 'bottomleft'}).addTo(map); L.control.scale({imperial: false}).addTo(map);
 const bg = L.layerGroup().addTo(map), fg = L.layerGroup().addTo(map), me = L.layerGroup().addTo(map);
 const isMobile = () => matchMedia('(max-width:760px)').matches;
 async function load(k) { if (!cache[k]) cache[k] = await (await fetch(`t/${k}.json`)).json(); return cache[k]; }
