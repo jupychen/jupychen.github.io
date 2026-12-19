@@ -207,13 +207,28 @@ function drawCompass() {
 function meIconHtml() { const h = heading; return `<svg class="me-ico" viewBox="-20 -20 40 40">${h == null ? '' : `<g transform="rotate(${h})"><path d="M0,-19 L9,-2 L-9,-2 Z" fill="#1f6feb" opacity=".55"/></g>`}<circle r="8" fill="#1f6feb" stroke="#fff" stroke-width="3"/></svg>`; }
 function updateMeIcon() { if (meDot) meDot.setIcon(L.divIcon({html: meIconHtml(), className: '', iconSize: [40, 40], iconAnchor: [20, 20]})); }
 
+
+function geoErr(err) {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), inApp = /MicroMessenger|DingTalk|Lark|Feishu|FBAN|Instagram|Line\//i.test(ua);
+  let how = '';
+  if (err.code === 1) {
+    if (inApp) how = '你是在 App 内置浏览器里打开的，它通常不给网页定位。请点右上角「…」，选「在浏览器打开」（Safari / Chrome）。';
+    else if (ios) how = `iPhone 请按这两步打开：<br>① 设置 → 隐私与安全性 → 定位服务：打开；往下找到「Safari 浏览器网站」，选「使用 App 期间」，并打开「精确位置」。<br>② 回到 Safari，点地址栏左边的「大小」图标 → 网站设置 → 位置：选「询问」或「允许」。<br>如果以前点过「不允许」，Safari 会一直记住，必须在 ② 里改。`;
+    else how = 'Android：点地址栏左边的锁形图标 → 权限 → 位置：允许；再检查手机设置里 Chrome 的定位权限是否打开。';
+  } else if (err.code === 3) how = '定位超时：到空旷的地方再试，或者打开手机的 Wi-Fi 帮助定位。';
+  else how = '手机暂时拿不到位置，请稍后再试。';
+  document.getElementById('hud').innerHTML = `<div class="line warn">定位失败（${err.code === 1 ? '没有定位权限' : err.message}）</div><div class="line" style="line-height:1.6">${how}</div>
+    <div class="line"><button class="btn" id="retryGeo">重试</button> <button class="btn ghost" id="cancelGeo">取消</button></div>`;
+  document.getElementById('retryGeo').onclick = () => { stopFollow(); startFollow(); };
+  document.getElementById('cancelGeo').onclick = () => stopFollow();
+}
 async function startFollow() {
   if (!('geolocation' in navigator)) return alert('这个浏览器不支持定位');
   startCompass(); following = true; autoCenter = true; document.getElementById('hud').style.display = 'block';
   document.getElementById('hud').innerHTML = '<div class="line">正在获取定位…（第一次会询问定位权限，请选「允许」）</div>';
   const b = document.getElementById('followBtn'); b.textContent = '■ 停止跟随'; b.classList.add('stop'); renderDetail();
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) {}
-  watchId = navigator.geolocation.watchPosition(onPos, err => { document.getElementById('hud').innerHTML = `<div class="line warn">定位失败：${err.message}（请检查定位权限，并确认网页是 https 打开的）</div>`; }, {enableHighAccuracy: true, maximumAge: 2000, timeout: 30000});
+  watchId = navigator.geolocation.watchPosition(onPos, geoErr, {enableHighAccuracy: true, maximumAge: 2000, timeout: 30000});
 }
 function stopFollow() {
   following = false; if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null;
@@ -246,6 +261,7 @@ function onPos(p) {
   drawCompass(); document.getElementById('recenter')?.addEventListener('click', e => { e.preventDefault(); autoCenter = true; map.panTo([lat, lng]); });
 }
 // test hook: window.__fakePos(latWGS, lngWGS, acc) drives onPos without GPS
+window.__fakeGeoErr = (c, m = 'User denied Geolocation') => geoErr({code: c, message: m});
 window.__fakePos = (la, lo, acc = 8) => onPos({coords: {latitude: la, longitude: lo, accuracy: acc}});
 // ---------- boot ----------
 (async () => {
