@@ -26,6 +26,7 @@
 #map{flex:1;min-height:200px}
 #detail{height:290px;border-top:1px solid #e3e3e3;display:flex;overflow:hidden;background:#fff}
 #info{width:380px;padding:12px 14px;overflow:auto;border-right:1px solid #eee}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:18px;font-size:13px;z-index:3000;opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:.92}
 #info h2{font-size:15px;margin:0 0 4px}.sub{font-size:12px;color:#777;margin-bottom:10px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .stat{background:#f6f7f9;border-radius:6px;padding:6px 8px}.stat b{display:block;font-size:15px}.stat span{font-size:11px;color:#777}
@@ -74,7 +75,7 @@
 <section id="main"><div id="map"></div>
 <div id="hud"></div>
 <div id="fabs"><button class="btn ghost" id="openList">☰ 线路</button><button class="btn ghost" id="allBtn">🗺 全部路线</button><button class="btn" id="followBtn" style="display:none">▶ 开始跟随</button></div>
-<div id="detail"><div id="info"><div class="empty">勾选线路后，会用不同颜色画在地图上；点线路名查看详情，并且可以「开始跟随」。</div></div>
+<div id="toast"></div><div id="detail"><div id="info"><div class="empty">勾选线路后，会用不同颜色画在地图上；点线路名查看详情，并且可以「开始跟随」。</div></div>
 <div id="right"><canvas id="prof"></canvas><div id="cmp"></div></div></div></section></div>
 <script>
 // ---------- coordinates: phone GPS is WGS84, AMap tiles are GCJ-02 ----------
@@ -226,7 +227,7 @@ async function redraw() {
   }
   renderList(); renderDetail(); renderLegend();
   document.getElementById('followBtn').style.display = focus ? '' : 'none';
-  saveState();
+  if (!window.shareK) syncUrl(); saveState();  // boot with #r= keeps the hash until openShared runs
 }
 function renderDetail() {
   const info = document.getElementById('info'), det = document.getElementById('detail');
@@ -234,14 +235,34 @@ function renderDetail() {
   if (!focus) { info.innerHTML = '<div class="empty">勾选线路后，会用不同颜色画在地图上；点线路名查看详情，并且可以「开始跟随」。</div>'; drawProf(); renderCmp(); return; }
   const d = cache[focus], t = byK[focus], c = selected.get(focus);
   info.innerHTML = `<h2><span style="color:${c}">■</span> ${t.name}</h2>
-   <div class="sub">${t.date} · <a href="${t.url}" target="_blank">两步路原页</a> · <a href="${navUrl(t.start, t.name + '起点')}" target="_blank">高德导航到起点</a></div>
+   <div class="sub">${t.date} · <a href="#r=${focus}" id="shareBtn">🔗 分享</a> · <a href="${t.url}" target="_blank">两步路原页</a> · <a href="${navUrl(t.start, t.name + '起点')}" target="_blank">高德导航到起点</a></div>
    <div class="stats"><div class="stat"><b>${t.km} km</b><span>距离</span></div><div class="stat"><b>${fmtDur(t.min)}</b><span>用时</span></div>
    <div class="stat"><b>${(t.km / (t.min / 60)).toFixed(1)} km/h</b><span>平均速度</span></div>
    <div class="stat"><b>↑${t.gain} m</b><span>累计爬升</span></div><div class="stat"><b>↓${t.loss} m</b><span>累计下降</span></div><div class="stat"><b>${t.maxEle} m</b><span>最高海拔</span></div></div>
    <div id="marks">${d.marks.length ? '<b>标注点</b>' + d.marks.map((m, i) => `<div data-i="${i}">${m.no}. ${m.text || '（无备注）'} <span style="color:#999">· ${km(m.dist)} km · ${m.ele} m</span></div>`).join('') : '<span style="color:#999">没有标注点</span>'}</div>`;
+  document.getElementById('shareBtn').onclick = e => { e.preventDefault(); shareRoute(focus); };
   info.querySelectorAll('#marks div').forEach(el => el.onclick = () => { const m = d.marks[el.dataset.i]; map.setView(m.ll, 17); L.popup().setLatLng(m.ll).setContent(`<b>${m.no}. ${m.text || ''}</b>`).openOn(map); });
   drawProf(); renderCmp();
 }
+// ---------- share link: #r=<k> (k = md5(track_id)[:10], stable across rebuilds) ----------
+const shareKey = () => (location.hash.match(/[#&]r=([0-9a-f]{10})/) || [])[1] || null;
+const shareUrl = k => location.origin + location.pathname + '#r=' + k;
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2000); }
+function syncUrl() {  // address bar always holds the open route's share link
+  const want = focus ? '#r=' + focus : ''; if (location.hash !== want) history.replaceState(null, '', location.pathname + location.search + want);
+  document.title = focus && byK[focus] ? byK[focus].name + ' · 徒步路线' : '徒步路线';
+}
+async function shareRoute(k) {
+  const t = byK[k], url = shareUrl(k), text = `${t.name}（${t.km} km，↑${t.gain} m）`;
+  if (navigator.share && isMobile()) { try { await navigator.share({title: t.name, text, url}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('链接已复制'); } catch (e) { prompt('复制这个链接：', url); }
+}
+async function openShared(k) {  // open a shared route: its city, focused, fitted
+  const d = byK[k]; if (!d) { toast('没有找到这条路线'); return false; }
+  if (city !== '全部' && d.city !== city) await setCity(d.city, false);
+  await setFocus(k, true); return true;
+}
+addEventListener('hashchange', async () => { const k = shareKey(); if (!k || !(await openShared(k))) syncUrl(); });
 function navUrl(ll, name) { return `https://uri.amap.com/navigation?to=${ll[1]},${ll[0]},${encodeURIComponent(name)}&mode=walk&coordinate=gaode&callnative=1`; }
 function drawProf(pos) {
   const cv = document.getElementById('prof'), r = cv.getBoundingClientRect(), g = cv.getContext('2d');
@@ -383,7 +404,7 @@ map.on('moveend', saveState);
 map.on('baselayerchange', e => { baseName = e.name; saveState(); });
 // ---------- boot ----------
 (async () => {
-  const st = readState(); restoring = true; if (st && st.city) city = st.city; if (st && st.gradeMode === false) gradeMode = false; gradeLegend.addTo(map);
+  const st = readState(), shareK = shareKey(); window.shareK = shareK; restoring = true; if (st && st.city) city = st.city; if (st && st.gradeMode === false) gradeMode = false; gradeLegend.addTo(map);
   INDEX = await (await fetch('index.json', {cache: 'no-cache'})).json(); if (city !== '全部' && !INDEX.some(d => d.city === city)) city = '全部'; renderCities(); byK = Object.fromEntries(INDEX.map(d => [d.k, d]));
   INDEX.forEach(d => L.polyline([d.start, d.end], {opacity: 0}).addTo(bg));
   INDEX.forEach(d => L.circleMarker(d.start, {radius: 4, color: '#888', weight: 1, fillColor: '#bbb', fillOpacity: .8}).bindTooltip(d.name).on('click', () => setFocus(d.k)).addTo(bg));
@@ -396,10 +417,11 @@ map.on('baselayerchange', e => { baseName = e.name; saveState(); });
     await redraw(); if (st.allMode) await setAll(true, false);
     if (st.view) map.setView(st.view.c, st.view.z); else fitSelected();
     restoring = false;
-    if (st.following && focus && !/[?&]notrack\b/.test(location.search)) { await startFollow();  // ?notrack: tests skip auto-resume (it asks for location)
+    if (st.following && focus && !shareK && !/[?&]notrack\b/.test(location.search)) { await startFollow();  // ?notrack: tests skip auto-resume (it asks for location)
       autoCenter = st.autoCenter !== false; }
     saveState();
-  } else { restoring = false; renderList(); renderLegend(); if (!isMobile() && INDEX.length) await setFocus(INDEX[0].k, false); restoring = true; await setAll(!st || st.allMode !== false); restoring = false; saveState(); }
+  } else { restoring = false; renderList(); renderLegend(); if (!shareK && !isMobile() && INDEX.length) await setFocus(INDEX[0].k, false); restoring = true; await setAll(!st || st.allMode !== false); restoring = false; saveState(); }
+  window.shareK = null; if (!shareK || !(await openShared(shareK))) syncUrl();
 })();
 addEventListener('resize', () => drawProf());
 </script></body></html>
