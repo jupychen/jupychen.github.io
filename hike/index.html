@@ -39,6 +39,9 @@
 #fabs{position:absolute;right:12px;bottom:12px;z-index:900;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 #fabs button{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #openList{display:none}
+.glegend{background:rgba(255,255,255,.95);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:0 1px 5px rgba(0,0,0,.3);line-height:1.6}
+.glegend label{font-weight:600;cursor:pointer}.glegend i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.gchip{display:inline-block;padding:0 6px;border-radius:6px;color:#fff;font-weight:700}
 /* follow HUD */
 #hud{position:absolute;left:10px;right:10px;top:10px;z-index:1100;background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);padding:10px 12px;display:none}
 #hud.off{background:#ffe3e3;border:2px solid #d1242f}
@@ -92,6 +95,34 @@ amap.addTo(map); L.control.layers({'高德地图': amap, '高德卫星': sat}, n
 const bg = L.layerGroup().addTo(map), fg = L.layerGroup().addTo(map), me = L.layerGroup().addTo(map);
 const isMobile = () => matchMedia('(max-width:760px)').matches;
 async function load(k) { if (!cache[k]) cache[k] = await (await fetch(`t/${k}.json`)).json(); return cache[k]; }
+// ---------- grade (slope) colouring ----------
+// grade = rise / run over an 80 m window (±40 m) of distance along the route, so 1 m GPS elevation noise stays small
+const GRADES = [[-Infinity, -15, '#08306b', '陡下坡'], [-15, -5, '#4a90d9', '下坡'], [-5, 5, '#2ca02c', '平路'], [5, 15, '#f59f00', '上坡'], [15, 25, '#e03131', '陡上坡'], [25, Infinity, '#7a0019', '很陡']];
+let gradeMode = true; const gcache = {};
+const gClass = g => GRADES.findIndex(r => g < r[1]);
+function eleAt(pts, d) {
+  if (d <= pts[0][2]) return pts[0][3]; if (d >= pts.at(-1)[2]) return pts.at(-1)[3];
+  let lo = 0, hi = pts.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; pts[m][2] <= d ? lo = m : hi = m; }
+  const a = pts[lo], b = pts[hi]; return a[3] + (b[3] - a[3]) * (d - a[2]) / ((b[2] - a[2]) || 1);
+}
+function gradeAt(pts, d, h = 40) {
+  const a = Math.max(pts[0][2], d - h), b = Math.min(pts.at(-1)[2], d + h); return b - a < 20 ? 0 : 100 * (eleAt(pts, b) - eleAt(pts, a)) / (b - a);
+}
+function gradeRuns(k) {  // per seg: [{c: classIndex, pts: [[lat,lng],...]}], consecutive points of one class merged
+  if (gcache[k]) return gcache[k]; const d = cache[k], all = d.segs.flat();
+  return gcache[k] = d.segs.map(s => { const runs = [];
+    for (let i = 0; i + 1 < s.length; i++) { const c = gClass(gradeAt(all, (s[i][2] + s[i + 1][2]) / 2)), last = runs.at(-1);
+      if (last && last.c === c) last.pts.push([s[i + 1][0], s[i + 1][1]]); else runs.push({c, pts: [[s[i][0], s[i][1]], [s[i + 1][0], s[i + 1][1]]]}); }
+    return runs; });
+}
+const gradeLegend = L.control({position: 'bottomright'});
+gradeLegend.onAdd = () => { const el = L.DomUtil.create('div', 'glegend'); L.DomEvent.disableClickPropagation(el); el.id = 'glegend'; return el; };
+function renderLegend() {
+  const el = document.getElementById('glegend'); if (!el) return;
+  el.innerHTML = `<label><input type="checkbox" id="gradeChk" ${gradeMode ? 'checked' : ''}> 按坡度着色</label>` + (gradeMode ? [...GRADES].reverse().map(r =>
+    `<div><i style="background:${r[2]}"></i>${r[3]} ${r[0] === -Infinity ? `&lt; ${r[1]}%` : r[1] === Infinity ? `&gt; ${r[0]}%` : `${r[0]}~${r[1]}%`}</div>`).join('') : '');
+  document.getElementById('gradeChk').onchange = e => { gradeMode = e.target.checked; redraw(); };
+}
 // ---------- list ----------
 function renderList() {
   const q = document.getElementById('q').value.trim(), s = document.getElementById('sort').value;
@@ -126,13 +157,16 @@ async function redraw() {
   fg.clearLayers();
   for (const [k, c] of selected) {
     const d = cache[k], t = byK[k], f = k === focus;
-    d.segs.forEach(s => L.polyline(s.map(p => [p[0], p[1]]), {color: c, weight: f ? 6 : 4, opacity: f ? .95 : .75}).on('click', () => setFocus(k, false)).addTo(fg));
+    if (f && gradeMode) {  // focused route: white casing + one colour per grade class
+      d.segs.forEach(s => L.polyline(s.map(p => [p[0], p[1]]), {color: '#fff', weight: 10, opacity: .9}).addTo(fg));
+      gradeRuns(k).flat().forEach(r => L.polyline(r.pts, {color: GRADES[r.c][2], weight: 6, opacity: 1}).addTo(fg));
+    } else d.segs.forEach(s => L.polyline(s.map(p => [p[0], p[1]]), {color: c, weight: f ? 6 : 4, opacity: f ? .95 : .75}).on('click', () => setFocus(k, false)).addTo(fg));
     const s0 = d.segs[0][0], e = d.segs.at(-1).at(-1);
     L.circleMarker([s0[0], s0[1]], {radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1}).bindTooltip(t.name + ' 起点').addTo(fg);
     L.circleMarker([e[0], e[1]], {radius: 7, color: c, weight: 3, fillColor: '#fff', fillOpacity: 1}).bindTooltip(t.name + ' 终点').addTo(fg);
     if (f) d.marks.forEach(m => L.circleMarker(m.ll, {radius: 6, color: '#fff', weight: 1.5, fillColor: '#222', fillOpacity: .9}).bindPopup(`<b>${m.no}. ${m.text || ''}</b><br>${km(m.dist)} km · 海拔 ${m.ele} m`).addTo(fg));
   }
-  renderList(); renderDetail();
+  renderList(); renderDetail(); renderLegend();
   document.getElementById('followBtn').style.display = focus ? '' : 'none';
   saveState();
 }
@@ -158,7 +192,13 @@ function drawProf(pos) {
   const W = r.width, H = r.height, P = 34, prof = k => cache[k].segs.flat().filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 300)) === 0);
   const xm = Math.max(...ks.map(k => cache[k].segs.at(-1).at(-1)[2])), ys = ks.flatMap(k => prof(k).map(p => p[3])), y0 = Math.min(...ys), y1 = Math.max(...ys);
   g.font = '11px sans-serif'; g.fillStyle = '#666'; g.fillText('海拔剖面（横轴：距离）', P, 12); g.fillText(y1 + ' m', 0, 26); g.fillText(y0 + ' m', 0, H - 18); g.fillText((xm / 1000).toFixed(1) + ' km', W - 48, H - 4);
-  for (const k of ks) { g.beginPath(); prof(k).forEach((p, i) => { const x = P + (W - P - 6) * p[2] / xm, y = (H - 18) - (H - 40) * (p[3] - y0) / ((y1 - y0) || 1); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.strokeStyle = selected.get(k); g.lineWidth = k === focus ? 2.2 : 1.2; g.stroke(); }
+  const X = p => P + (W - P - 6) * p[2] / xm, Y = p => (H - 18) - (H - 40) * (p[3] - y0) / ((y1 - y0) || 1);
+  for (const k of ks) {
+    const pp = prof(k);
+    if (k === focus && gradeMode) { const all = cache[k].segs.flat(); g.lineWidth = 2.6;
+      for (let i = 0; i + 1 < pp.length; i++) { g.beginPath(); g.moveTo(X(pp[i]), Y(pp[i])); g.lineTo(X(pp[i + 1]), Y(pp[i + 1])); g.strokeStyle = GRADES[gClass(gradeAt(all, (pp[i][2] + pp[i + 1][2]) / 2))][2]; g.stroke(); }
+      continue; }
+    g.beginPath(); pp.forEach((p, i) => i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p))); g.strokeStyle = selected.get(k); g.lineWidth = k === focus ? 2.2 : 1.2; g.stroke(); }
 }
 function renderCmp() {
   const ks = [...selected.keys()], el = document.getElementById('cmp');
@@ -261,6 +301,8 @@ function onPos(p) {
     <div class="line">${off ? '回到线路' : '前进方向'}：朝<b>${dirName(targetBrg)}</b>（${Math.round(targetBrg)}°）${turnTxt ? ' · <b>' + turnTxt + '</b>' : ''}</div>
     ${off ? `<div class="line warn">⚠ 已偏离线路 ${Math.round(pr.dist)} 米</div>` : ''}
     ${pr.dist > 300 ? `<div class="line">还没到起点 · <a href="${navUrl(t.start, t.name + '起点')}" target="_blank">高德导航到起点</a></div>` : ''}
+    ${off ? '' : (() => { const all = d.segs.flat(), a = Math.min(pr.along, total), b = Math.min(total, a + 100), gr = b - a < 20 ? 0 : 100 * (eleAt(all, b) - eleAt(all, a)) / (b - a), r = GRADES[gClass(gr)];
+      return `<div class="line">前方 100 m：<span class="gchip" style="background:${r[2]}">${r[3]} ${gr > 0 ? '+' : ''}${Math.round(gr)}%</span></div>`; })()}
     ${next ? `<div class="line">下一个标注点：${next.no}. ${next.text || '（无备注）'} · 还有 ${km(next.dist - pr.along)} km</div>` : ''}
     ${compassNeedsTap ? '<div class="line"><button class="btn ghost" id="compassTap">🧭 点这里开启罗盘</button></div>' : ''}
     <div class="line" style="color:#888;font-size:11px">${t.name} · 定位精度 ±${Math.round(acc)} m${autoCenter ? '' : ' · <a href="#" id="recenter">回到我的位置</a>'}</div>`;
@@ -275,7 +317,7 @@ const SKEY = 'hike.state.v1'; let restoring = false, baseName = '高德地图';
 function saveState() {
   if (restoring) return;
   try { const c = map.getCenter();
-    localStorage.setItem(SKEY, JSON.stringify({sel: [...selected.entries()], focus, following, autoCenter, base: baseName,
+    localStorage.setItem(SKEY, JSON.stringify({sel: [...selected.entries()], focus, following, gradeMode, autoCenter, base: baseName,
       q: document.getElementById('q').value, sort: document.getElementById('sort').value, view: {c: [c.lat, c.lng], z: map.getZoom()}})); } catch (e) {}
 }
 function readState() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
@@ -283,7 +325,7 @@ map.on('moveend', saveState);
 map.on('baselayerchange', e => { baseName = e.name; saveState(); });
 // ---------- boot ----------
 (async () => {
-  const st = readState(); restoring = true;
+  const st = readState(); restoring = true; if (st && st.gradeMode === false) gradeMode = false; gradeLegend.addTo(map);
   INDEX = await (await fetch('index.json')).json(); byK = Object.fromEntries(INDEX.map(d => [d.k, d]));
   INDEX.forEach(d => L.polyline([d.start, d.end], {opacity: 0}).addTo(bg));
   INDEX.forEach(d => L.circleMarker(d.start, {radius: 4, color: '#888', weight: 1, fillColor: '#bbb', fillOpacity: .8}).bindTooltip(d.name).on('click', () => setFocus(d.k)).addTo(bg));
@@ -298,7 +340,7 @@ map.on('baselayerchange', e => { baseName = e.name; saveState(); });
     restoring = false;
     if (st.following && focus) { await startFollow(); autoCenter = st.autoCenter !== false; }
     saveState();
-  } else { restoring = false; renderList(); if (!isMobile() && INDEX.length) await setFocus(INDEX[0].k, false); }
+  } else { restoring = false; renderList(); renderLegend(); if (!isMobile() && INDEX.length) await setFocus(INDEX[0].k, false); }
 })();
 addEventListener('resize', () => drawProf());
 </script></body></html>
