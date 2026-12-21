@@ -36,12 +36,12 @@
 .empty{color:#999;font-size:13px;padding:20px}a{color:#1f6feb}
 .btn{border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;background:#1f6feb;color:#fff;cursor:pointer}
 .btn.stop{background:#d1242f}.btn.ghost{background:#fff;color:#1f6feb;border:1px solid #1f6feb}
-#fabs{position:absolute;right:12px;bottom:12px;z-index:900;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#fabs{position:absolute;right:12px;bottom:12px;z-index:1050;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 #fabs button{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #openList{display:none}
 #allBtn.on{background:#1f6feb;color:#fff}
 .glegend{background:rgba(255,255,255,.95);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:0 1px 5px rgba(0,0,0,.3);line-height:1.6}
-.glegend label{font-weight:600;cursor:pointer}.glegend i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.glegend label{font-weight:600;cursor:pointer}.glegend .gx{float:right;margin-left:8px;color:#1f6feb;cursor:pointer}.glegend i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
 .gchip{display:inline-block;padding:0 6px;border-radius:6px;color:#fff;font-weight:700}
 /* follow HUD */
 #hud{position:absolute;left:10px;right:10px;top:10px;z-index:1100;background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25);padding:10px 12px;display:none}
@@ -101,7 +101,7 @@ async function load(k) { if (!cache[k]) cache[k] = await (await fetch(`t/${k}.js
 // ---------- grade (slope) colouring ----------
 // grade = rise / run over an 80 m window (±40 m) of distance along the route, so 1 m GPS elevation noise stays small
 const GRADES = [[-Infinity, -15, '#08306b', '陡下坡'], [-15, -5, '#4a90d9', '下坡'], [-5, 5, '#2ca02c', '平路'], [5, 15, '#f59f00', '上坡'], [15, 25, '#e03131', '陡上坡'], [25, Infinity, '#7a0019', '很陡']];
-let gradeMode = true; const gcache = {};
+let gradeMode = true, legendOpen = !matchMedia('(max-width:760px)').matches; const gcache = {};
 const gClass = g => GRADES.findIndex(r => g < r[1]);
 function eleAt(pts, d) {
   if (d <= pts[0][2]) return pts[0][3]; if (d >= pts.at(-1)[2]) return pts.at(-1)[3];
@@ -122,9 +122,11 @@ const gradeLegend = L.control({position: 'bottomright'});
 gradeLegend.onAdd = () => { const el = L.DomUtil.create('div', 'glegend'); L.DomEvent.disableClickPropagation(el); el.id = 'glegend'; return el; };
 function renderLegend() {
   const el = document.getElementById('glegend'); if (!el) return;
-  el.innerHTML = `<label><input type="checkbox" id="gradeChk" ${gradeMode ? 'checked' : ''}> 按坡度着色</label>` + (gradeMode ? [...GRADES].reverse().map(r =>
+  el.innerHTML = `<label><input type="checkbox" id="gradeChk" ${gradeMode ? 'checked' : ''}> 坡度</label>` + (gradeMode ? `<span class="gx" id="gx">${legendOpen ? '收起' : '图例'}</span>` : '') + (gradeMode && legendOpen ? [...GRADES].reverse().map(r =>
     `<div><i style="background:${r[2]}"></i>${r[3]} ${r[0] === -Infinity ? `&lt; ${r[1]}%` : r[1] === Infinity ? `&gt; ${r[0]}%` : `${r[0]}~${r[1]}%`}</div>`).join('') : '');
   document.getElementById('gradeChk').onchange = e => { gradeMode = e.target.checked; redraw(); };
+  const gx = document.getElementById('gx'); if (gx) gx.onclick = () => { legendOpen = !legendOpen; renderLegend(); };
+  placeCorner();
 }
 // ---------- all-routes map (overview.json: every route thinned to ~1 point / 50 m) ----------
 let allMode = false, OVERVIEW = null;
@@ -146,6 +148,12 @@ async function setAll(on, fit = true) {
   saveState();
 }
 document.getElementById('allBtn').onclick = () => setAll(!allMode);
+function placeCorner() {
+  const c = document.querySelector('.leaflet-bottom.leaflet-right'), f = document.getElementById('fabs'), m = document.getElementById('map'); if (!c || !f) return;
+  const fr = f.getBoundingClientRect(), mr = m.getBoundingClientRect();
+  c.style.marginBottom = fr.height && fr.top < mr.bottom ? Math.round(mr.bottom - fr.top + 4) + 'px' : '';
+}
+new ResizeObserver(placeCorner).observe(document.getElementById('fabs')); new ResizeObserver(placeCorner).observe(document.getElementById('map'));
 // ---------- list ----------
 function renderList() {
   const q = document.getElementById('q').value.trim(), s = document.getElementById('sort').value;
@@ -361,7 +369,8 @@ map.on('baselayerchange', e => { baseName = e.name; saveState(); });
     await redraw(); if (st.allMode) await setAll(true, false);
     if (st.view) map.setView(st.view.c, st.view.z); else fitSelected();
     restoring = false;
-    if (st.following && focus) { await startFollow(); autoCenter = st.autoCenter !== false; }
+    if (st.following && focus && !/[?&]notrack\b/.test(location.search)) { await startFollow();  // ?notrack: tests skip auto-resume (it asks for location)
+      autoCenter = st.autoCenter !== false; }
     saveState();
   } else { restoring = false; renderList(); renderLegend(); if (!isMobile() && INDEX.length) await setFocus(INDEX[0].k, false); restoring = true; await setAll(!st || st.allMode !== false); restoring = false; saveState(); }
 })();
