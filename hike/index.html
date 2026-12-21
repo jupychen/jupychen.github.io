@@ -39,6 +39,7 @@
 #fabs{position:absolute;right:12px;bottom:12px;z-index:900;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 #fabs button{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #openList{display:none}
+#allBtn.on{background:#1f6feb;color:#fff}
 .glegend{background:rgba(255,255,255,.95);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:0 1px 5px rgba(0,0,0,.3);line-height:1.6}
 .glegend label{font-weight:600;cursor:pointer}.glegend i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
 .gchip{display:inline-block;padding:0 6px;border-radius:6px;color:#fff;font-weight:700}
@@ -68,7 +69,7 @@
 <div id="list"></div></aside>
 <section id="main"><div id="map"></div>
 <div id="hud"></div>
-<div id="fabs"><button class="btn ghost" id="openList">☰ 线路</button><button class="btn" id="followBtn" style="display:none">▶ 开始跟随</button></div>
+<div id="fabs"><button class="btn ghost" id="openList">☰ 线路</button><button class="btn ghost" id="allBtn">🗺 全部路线</button><button class="btn" id="followBtn" style="display:none">▶ 开始跟随</button></div>
 <div id="detail"><div id="info"><div class="empty">勾选线路后，会用不同颜色画在地图上；点线路名查看详情，并且可以「开始跟随」。</div></div>
 <div id="right"><canvas id="prof"></canvas><div id="cmp"></div></div></div></section></div>
 <script>
@@ -92,9 +93,11 @@ L.control.zoom({position: 'topright'}).addTo(map);
 const amap = L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {subdomains: '1234', maxZoom: 18, attribution: '© 高德地图'});
 const sat = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {subdomains: '1234', maxZoom: 18});
 amap.addTo(map); L.control.layers({'高德地图': amap, '高德卫星': sat}, null, {position: 'bottomleft'}).addTo(map); L.control.scale({imperial: false}).addTo(map);
+map.createPane('allPane').style.zIndex = 350;  // under the selected routes (overlayPane = 400)
+const allLayer = L.layerGroup(), allRenderer = L.canvas({pane: 'allPane', tolerance: 6});
 const bg = L.layerGroup().addTo(map), fg = L.layerGroup().addTo(map), me = L.layerGroup().addTo(map);
 const isMobile = () => matchMedia('(max-width:760px)').matches;
-async function load(k) { if (!cache[k]) cache[k] = await (await fetch(`t/${k}.json`)).json(); return cache[k]; }
+async function load(k) { if (!cache[k]) cache[k] = await (await fetch(`t/${k}.json`, {cache: 'no-cache'})).json(); return cache[k]; }
 // ---------- grade (slope) colouring ----------
 // grade = rise / run over an 80 m window (±40 m) of distance along the route, so 1 m GPS elevation noise stays small
 const GRADES = [[-Infinity, -15, '#08306b', '陡下坡'], [-15, -5, '#4a90d9', '下坡'], [-5, 5, '#2ca02c', '平路'], [5, 15, '#f59f00', '上坡'], [15, 25, '#e03131', '陡上坡'], [25, Infinity, '#7a0019', '很陡']];
@@ -123,6 +126,26 @@ function renderLegend() {
     `<div><i style="background:${r[2]}"></i>${r[3]} ${r[0] === -Infinity ? `&lt; ${r[1]}%` : r[1] === Infinity ? `&gt; ${r[0]}%` : `${r[0]}~${r[1]}%`}</div>`).join('') : '');
   document.getElementById('gradeChk').onchange = e => { gradeMode = e.target.checked; redraw(); };
 }
+// ---------- all-routes map (overview.json: every route thinned to ~1 point / 50 m) ----------
+let allMode = false, OVERVIEW = null;
+const hueOf = i => `hsl(${Math.round(i * 137.5) % 360},72%,42%)`;  // golden-angle hues: neighbours in the list get far-apart colours
+async function setAll(on, fit = true) {
+  allMode = on; document.getElementById('allBtn').classList.toggle('on', on); allLayer.clearLayers();
+  if (!on) { map.removeLayer(allLayer); bg.addTo(map); saveState(); return; }
+  if (!OVERVIEW) OVERVIEW = await (await fetch('overview.json', {cache: 'no-cache'})).json();
+  // fit to the main cluster: skip routes whose start is > 60 km from the median start (庄河, 五台山: reachable by panning)
+  const med = a => [...a].sort((x, y) => x - y)[a.length >> 1], mc = L.latLng(med(INDEX.map(d => d.start[0])), med(INDEX.map(d => d.start[1]))), pts = [];
+  INDEX.forEach((d, i) => (OVERVIEW[d.k] || []).forEach(f => {
+    const ll = []; for (let j = 0; j < f.length; j += 2) ll.push([f[j], f[j + 1]]); if (mc.distanceTo(d.start) < 60000) pts.push(...ll);
+    L.polyline(ll, {color: hueOf(i), weight: 3, opacity: .8, renderer: allRenderer})
+      .bindTooltip(`<b>${d.name}</b><br>${d.km} km · ↑${d.gain} m${d.recorder ? ' · ' + d.recorder : ''}`, {sticky: true})
+      .on('mouseover', e => e.target.setStyle({weight: 6, opacity: 1})).on('mouseout', e => e.target.setStyle({weight: 3, opacity: .8}))
+      .on('click', () => setFocus(d.k, !isMobile() ? false : true)).addTo(allLayer); }));
+  allLayer.addTo(map); map.removeLayer(bg);
+  if (fit && pts.length) map.fitBounds(L.latLngBounds(pts), {padding: [20, 20]});
+  saveState();
+}
+document.getElementById('allBtn').onclick = () => setAll(!allMode);
 // ---------- list ----------
 function renderList() {
   const q = document.getElementById('q').value.trim(), s = document.getElementById('sort').value;
@@ -317,7 +340,7 @@ const SKEY = 'hike.state.v1'; let restoring = false, baseName = '高德地图';
 function saveState() {
   if (restoring) return;
   try { const c = map.getCenter();
-    localStorage.setItem(SKEY, JSON.stringify({sel: [...selected.entries()], focus, following, gradeMode, autoCenter, base: baseName,
+    localStorage.setItem(SKEY, JSON.stringify({sel: [...selected.entries()], focus, following, gradeMode, allMode, autoCenter, base: baseName,
       q: document.getElementById('q').value, sort: document.getElementById('sort').value, view: {c: [c.lat, c.lng], z: map.getZoom()}})); } catch (e) {}
 }
 function readState() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
@@ -326,7 +349,7 @@ map.on('baselayerchange', e => { baseName = e.name; saveState(); });
 // ---------- boot ----------
 (async () => {
   const st = readState(); restoring = true; if (st && st.gradeMode === false) gradeMode = false; gradeLegend.addTo(map);
-  INDEX = await (await fetch('index.json')).json(); byK = Object.fromEntries(INDEX.map(d => [d.k, d]));
+  INDEX = await (await fetch('index.json', {cache: 'no-cache'})).json(); byK = Object.fromEntries(INDEX.map(d => [d.k, d]));
   INDEX.forEach(d => L.polyline([d.start, d.end], {opacity: 0}).addTo(bg));
   INDEX.forEach(d => L.circleMarker(d.start, {radius: 4, color: '#888', weight: 1, fillColor: '#bbb', fillOpacity: .8}).bindTooltip(d.name).on('click', () => setFocus(d.k)).addTo(bg));
   map.fitBounds(L.latLngBounds(INDEX.map(d => d.start)), {padding: [30, 30]});
@@ -335,12 +358,12 @@ map.on('baselayerchange', e => { baseName = e.name; saveState(); });
     if (st.base === '高德卫星') { map.removeLayer(amap); sat.addTo(map); baseName = '高德卫星'; }
     for (const [k, c] of st.sel) { if (!byK[k]) continue; await load(k); selected.set(k, c); freeColors = freeColors.filter(x => x !== c); }
     focus = byK[st.focus] && selected.has(st.focus) ? st.focus : [...selected.keys()].at(-1) || null;
-    await redraw();
+    await redraw(); if (st.allMode) await setAll(true, false);
     if (st.view) map.setView(st.view.c, st.view.z); else fitSelected();
     restoring = false;
     if (st.following && focus) { await startFollow(); autoCenter = st.autoCenter !== false; }
     saveState();
-  } else { restoring = false; renderList(); renderLegend(); if (!isMobile() && INDEX.length) await setFocus(INDEX[0].k, false); }
+  } else { restoring = false; renderList(); renderLegend(); if (!isMobile() && INDEX.length) await setFocus(INDEX[0].k, false); restoring = true; await setAll(!st || st.allMode !== false); restoring = false; saveState(); }
 })();
 addEventListener('resize', () => drawProf());
 </script></body></html>
