@@ -40,6 +40,9 @@
 #fabs button{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #openList{display:none}
 #allBtn.on{background:#1f6feb;color:#fff}
+.chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.chips button{border:1px solid #ccc;background:#fff;border-radius:14px;padding:3px 10px;font-size:13px;cursor:pointer}
+.chips button.on{background:#1f6feb;color:#fff;border-color:#1f6feb}
+.citylbl{background:#1f6feb;color:#fff;padding:5px 12px;border-radius:16px;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;display:inline-block}
 .glegend{background:rgba(255,255,255,.95);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:0 1px 5px rgba(0,0,0,.3);line-height:1.6}
 .glegend label{font-weight:600;cursor:pointer}.glegend .gx{float:right;margin-left:8px;color:#1f6feb;cursor:pointer}.glegend i{display:inline-block;width:18px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
 .gchip{display:inline-block;padding:0 6px;border-radius:6px;color:#fff;font-weight:700}
@@ -63,7 +66,8 @@
 }
 </style></head><body><div id="app">
 <aside id="side"><header><h1>徒步轨迹 <small id="cnt"></small><button id="closeList" aria-label="关闭">✕</button></h1>
-<input id="q" placeholder="搜索线路名…">
+<div id="cities" class="chips"></div>
+<input id="q" placeholder="搜索线路名…" style="margin-top:8px">
 <div class="tools">排序 <select id="sort"><option value="date">最新</option><option value="km">距离</option><option value="gain">爬升</option></select>
 <button id="clr">清空选择</button><span id="sel"></span></div></header>
 <div id="list"></div></aside>
@@ -128,6 +132,29 @@ function renderLegend() {
   const gx = document.getElementById('gx'); if (gx) gx.onclick = () => { legendOpen = !legendOpen; renderLegend(); };
   placeCorner();
 }
+// ---------- cities ----------
+let city = '全部'; const cityLayer = L.layerGroup();
+const inCity = d => city === '全部' || d.city === city;
+function cityList() { const n = {}; INDEX.forEach(d => n[d.city] = (n[d.city] || 0) + 1); return ['大连', '丽水', ...Object.keys(n).filter(c => c !== '大连' && c !== '丽水')].filter(c => n[c]).map(c => [c, n[c]]); }
+function renderCities() {
+  const el = document.getElementById('cities');
+  el.innerHTML = [['全部', INDEX.length], ...cityList()].map(([c, n]) => `<button data-c="${c}" class="${c === city ? 'on' : ''}">${c} ${n}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => setCity(b.dataset.c));
+  // on the 全部 view, one clickable label per city at its median start
+  cityLayer.clearLayers();
+  if (city === '全部') cityList().forEach(([c, n]) => { const ds = INDEX.filter(d => d.city === c), med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+    L.marker([med(ds.map(d => d.start[0])), med(ds.map(d => d.start[1]))], {icon: L.divIcon({html: `<span class="citylbl">${c} · ${n} 条</span>`, className: '', iconSize: null}), zIndexOffset: 1000})
+      .on('click', () => setCity(c)).addTo(cityLayer); });
+  showCityLabels();
+}
+// city labels only when zoomed out far enough to see several cities
+function showCityLabels() { if (city === '全部' && map.getZoom() < 9) cityLayer.addTo(map); else map.removeLayer(cityLayer); }
+map.on('zoomend', showCityLabels);
+async function setCity(c, fit = true) {
+  city = c; renderCities(); renderList();
+  if (allMode) await setAll(true, fit); else if (fit) { const ds = INDEX.filter(inCity); if (ds.length) map.fitBounds(L.latLngBounds(ds.map(d => d.start)), {padding: [30, 30], maxZoom: 13}); }
+  saveState();
+}
 // ---------- all-routes map (overview.json: every route thinned to ~1 point / 50 m) ----------
 let allMode = false, OVERVIEW = null;
 const hueOf = i => `hsl(${Math.round(i * 137.5) % 360},72%,42%)`;  // golden-angle hues: neighbours in the list get far-apart colours
@@ -136,11 +163,11 @@ async function setAll(on, fit = true) {
   if (!on) { map.removeLayer(allLayer); bg.addTo(map); saveState(); return; }
   if (!OVERVIEW) OVERVIEW = await (await fetch('overview.json', {cache: 'no-cache'})).json();
   // fit to the main cluster: skip routes whose start is > 60 km from the median start (庄河, 五台山: reachable by panning)
-  const med = a => [...a].sort((x, y) => x - y)[a.length >> 1], mc = L.latLng(med(INDEX.map(d => d.start[0])), med(INDEX.map(d => d.start[1]))), pts = [];
-  INDEX.forEach((d, i) => (OVERVIEW[d.k] || []).forEach(f => {
-    const ll = []; for (let j = 0; j < f.length; j += 2) ll.push([f[j], f[j + 1]]); if (mc.distanceTo(d.start) < 60000) pts.push(...ll);
+  const CI = INDEX.filter(inCity), med = a => [...a].sort((x, y) => x - y)[a.length >> 1], mc = L.latLng(med(CI.map(d => d.start[0])), med(CI.map(d => d.start[1]))), pts = [];
+  INDEX.forEach((d, i) => inCity(d) && (OVERVIEW[d.k] || []).forEach(f => {
+    const ll = []; for (let j = 0; j < f.length; j += 2) ll.push([f[j], f[j + 1]]); if (city === '全部' || mc.distanceTo(d.start) < 60000) pts.push(...ll);
     L.polyline(ll, {color: hueOf(i), weight: 3, opacity: .8, renderer: allRenderer})
-      .bindTooltip(`<b>${d.name}</b><br>${d.km} km · ↑${d.gain} m${d.recorder ? ' · ' + d.recorder : ''}`, {sticky: true})
+      .bindTooltip(`<b>${d.name}</b><br>${d.km} km · ↑${d.gain} m`, {sticky: true})
       .on('mouseover', e => e.target.setStyle({weight: 6, opacity: 1})).on('mouseout', e => e.target.setStyle({weight: 3, opacity: .8}))
       .on('click', () => setFocus(d.k, !isMobile() ? false : true)).addTo(allLayer); }));
   allLayer.addTo(map); map.removeLayer(bg);
@@ -157,7 +184,7 @@ new ResizeObserver(placeCorner).observe(document.getElementById('fabs')); new Re
 // ---------- list ----------
 function renderList() {
   const q = document.getElementById('q').value.trim(), s = document.getElementById('sort').value;
-  let rows = INDEX.filter(d => !q || d.name.includes(q));
+  let rows = INDEX.filter(d => (city === '全部' || d.city === city) && (!q || d.name.includes(q)));
   rows.sort((a, b) => s === 'km' ? b.km - a.km : s === 'gain' ? b.gain - a.gain : b.date.localeCompare(a.date));
   document.getElementById('list').innerHTML = rows.map(d => `<div class="row${d.k === focus ? ' focus' : ''}" data-k="${d.k}">
     <input type="checkbox" ${selected.has(d.k) ? 'checked' : ''}><div class="sw" style="background:${selected.get(d.k) || '#ddd'}"></div>
@@ -207,7 +234,7 @@ function renderDetail() {
   if (!focus) { info.innerHTML = '<div class="empty">勾选线路后，会用不同颜色画在地图上；点线路名查看详情，并且可以「开始跟随」。</div>'; drawProf(); renderCmp(); return; }
   const d = cache[focus], t = byK[focus], c = selected.get(focus);
   info.innerHTML = `<h2><span style="color:${c}">■</span> ${t.name}</h2>
-   <div class="sub">${t.date} · ${t.recorder || ''} · <a href="${t.url}" target="_blank">两步路原页</a> · <a href="${navUrl(t.start, t.name + '起点')}" target="_blank">高德导航到起点</a></div>
+   <div class="sub">${t.date} · <a href="${t.url}" target="_blank">两步路原页</a> · <a href="${navUrl(t.start, t.name + '起点')}" target="_blank">高德导航到起点</a></div>
    <div class="stats"><div class="stat"><b>${t.km} km</b><span>距离</span></div><div class="stat"><b>${fmtDur(t.min)}</b><span>用时</span></div>
    <div class="stat"><b>${(t.km / (t.min / 60)).toFixed(1)} km/h</b><span>平均速度</span></div>
    <div class="stat"><b>↑${t.gain} m</b><span>累计爬升</span></div><div class="stat"><b>↓${t.loss} m</b><span>累计下降</span></div><div class="stat"><b>${t.maxEle} m</b><span>最高海拔</span></div></div>
@@ -348,7 +375,7 @@ const SKEY = 'hike.state.v1'; let restoring = false, baseName = '高德地图';
 function saveState() {
   if (restoring) return;
   try { const c = map.getCenter();
-    localStorage.setItem(SKEY, JSON.stringify({sel: [...selected.entries()], focus, following, gradeMode, allMode, autoCenter, base: baseName,
+    localStorage.setItem(SKEY, JSON.stringify({sel: [...selected.entries()], focus, following, gradeMode, allMode, city, autoCenter, base: baseName,
       q: document.getElementById('q').value, sort: document.getElementById('sort').value, view: {c: [c.lat, c.lng], z: map.getZoom()}})); } catch (e) {}
 }
 function readState() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
@@ -356,8 +383,8 @@ map.on('moveend', saveState);
 map.on('baselayerchange', e => { baseName = e.name; saveState(); });
 // ---------- boot ----------
 (async () => {
-  const st = readState(); restoring = true; if (st && st.gradeMode === false) gradeMode = false; gradeLegend.addTo(map);
-  INDEX = await (await fetch('index.json', {cache: 'no-cache'})).json(); byK = Object.fromEntries(INDEX.map(d => [d.k, d]));
+  const st = readState(); restoring = true; if (st && st.city) city = st.city; if (st && st.gradeMode === false) gradeMode = false; gradeLegend.addTo(map);
+  INDEX = await (await fetch('index.json', {cache: 'no-cache'})).json(); if (city !== '全部' && !INDEX.some(d => d.city === city)) city = '全部'; renderCities(); byK = Object.fromEntries(INDEX.map(d => [d.k, d]));
   INDEX.forEach(d => L.polyline([d.start, d.end], {opacity: 0}).addTo(bg));
   INDEX.forEach(d => L.circleMarker(d.start, {radius: 4, color: '#888', weight: 1, fillColor: '#bbb', fillOpacity: .8}).bindTooltip(d.name).on('click', () => setFocus(d.k)).addTo(bg));
   map.fitBounds(L.latLngBounds(INDEX.map(d => d.start)), {padding: [30, 30]});
