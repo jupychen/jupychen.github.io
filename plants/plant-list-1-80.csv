@@ -1,81 +1,81 @@
-﻿best_guess_cn,no,asr_text,latin_guess_unverified,confidence,note
-钝叶栒子,1,顿叶寻子,Cotoneaster hebephyllus,high,
-黄杨叶栒子,2,黄杨叶，荀子,Cotoneaster buxifolius,high,
-木帚栒子,3,第三木走寻子,Cotoneaster dielsianus,high,ASR: 第三木走寻子
-准噶尔栒子,4,准格尔栒子,Cotoneaster soongoricus,high,
-小叶栒子,5,小叶荀子,Cotoneaster microphyllus,high,
-黑莓?,6,黑莓,Rubus sp.,medium,check source
-合欢,7,合欢,Albizia julibrissin,high,
-毛叶合欢,8,毛叶合欢,Albizia mollis,high,
-小叶女贞?,9,细女贞,Ligustrum quihoui?,low,细女贞 is not a standard name
-大叶女贞?,10,第十大雁女贞,Ligustrum sp.,low,yàn heard for yè?
-牛奶子?,11,牛子瓜,Elaeagnus umbellata?,low,unclear audio
-珊瑚樱,12,珊瑚樱,Solanum pseudocapsicum,high,
-红豆杉,13,红豆杉,Taxus sp.,high,
-扁担杆,14,扁担杆,Grewia biloba,high,
-饿蚂蝗,15,恶蚂蝗,Desmodium multiflorum,high,
-象鼻藤,16,象鼻藤,Dalbergia mimosoides,high,
-滇黔黄檀,17,癫痫黄痰,Dalbergia yunnanensis,medium,"diān qián huáng tán, misheard as 癫痫黄痰"
-小鞍叶羊蹄甲,18,小叶羊蹄甲,Bauhinia brachycarpa var. microphylla,medium,
-白木香,19,白香木 / 白木香 (repeated),Rosa banksiae?,medium,"speaker corrected themselves; probably the rose (next to 20), not Aquilaria"
-长尖叶蔷薇,20,长尖叶蔷薇,Rosa longicuspis,high,
-小石积,21,小石鸡,Osteomeles schwerinae,high,
-三角叶须弥菊,22,三角叶须弥菊,Himalaiella deltoidea,high,
-尼泊尔桤木,23,尼泊尔凯木,Alnus nepalensis,high,
-铁冬青,24,铁冬青,Ilex rotunda,high,
-黄果火棘?,25,黄果火棘,Pyracantha sp.,medium,
-柳杉,26,柳杉,Cryptomeria japonica var. sinensis,high,
-厚皮香,27,厚皮香,Ternstroemia gymnanthera,high,
-云南杨梅,28,云南杨梅,Myrica nana,high,
-干香柏,29,干香柏,Cupressus duclouxiana,high,
-棕榈,30,棕榈,Trachycarpus fortunei,high,
-香樟,31,香樟木,Cinnamomum camphora,high,
-车桑子,32,阳山子,Dodonaea viscosa,high,confirmed by user
-钝萼铁线莲,33,钝萼铁线莲,Clematis peterae,high,
-斑鸠菊,34,斑鸠菊,Vernonia esculenta,medium,
-小蓝雪花,35,小蓝雪花,Ceratostigma minus,high,
-云南松,36,云南松,Pinus yunnanensis,high,
-云南野扇花,37,云南野上花,Sarcococca wallichii,high,
-马兰,38,马兰,Aster indicus,high,
-小舌紫菀,39,小蛇子网,Aster albescens,medium,xiǎo shé zǐ wǎn
-粘山药,40,年山药,Dioscorea hemsleyi,medium,
-灰毛莸,41,灰毛柚,Caryopteris forrestii,high,
-刺槐? / 刺葵?,42,刺魁,Robinia pseudoacacia? / Phoenix loureiroi?,low,two candidates
-火把花,43,火把花,Colquhounia coccinea var. mollis,high,
-白背石栎?,44,白背石栗,Lithocarpus sp.,low,
-斜栎,45,斜力,Quercus sp.? (斜栎 not a standard name; 槲栎 Quercus aliena?),high,confirmed by user
-锥栗,46,追力,Castanea henryi,high,confirmed by user
-胡颓子,47,胡秃子,Elaeagnus pungens,high,
-蝇子草,48,绳子草,Silene sp.,high,
-川续断,49,小序断川续断,Dipsacus asper,medium,prefix 小序断 unclear
-沙针,50,沙针,Osyris lanceolata,high,
-浆果薹草,51,酱果苔草,Carex baccans,high,
-野豌豆,52,野豌豆,Vicia sp.,high,
-山杨梅?,53,山杨梅,Myrica sp.,medium,
-毛叶珍珠花,54,毛叶珍珠花,Lyonia villosa,high,
-川滇绣线菊,55,川滇绣线菊,Spiraea schneideriana,high,
-金丝梅,56,金丝梅,Hypericum patulum,high,
-牵牛,57,牵牛,Ipomoea nil,high,
-粉花绣线菊,58,粉花铁线菊,Spiraea japonica,high,
-滇朴,59,颠扑,Celtis tetrandra,high,
-间型沿阶草,60,街行沿阶草,Ophiopogon intermedius,high,
-黄药大头茶,61,黄药大头茶,Polyspora chrysandra,high,
-花椒? / 山胡椒?,62,山椒,Zanthoxylum sp.? / Lindera sp.?,low,
-光叶决明,63,观叶决明,Senna floribunda,high,
-云南油杉,64,云南油杉,Keteleeria evelyniana,high,
-西南粗糠树,65,西南粗糠树,Ehretia corylifolia,high,
-金弹子,66,金弹子,Diospyros armata?,medium,
-铁仔,67,铁仔 / 铁子,Myrsine africana,high,
-鬼针草?,68,鬼** (masked by ASR),Bidens pilosa?,low,word masked in transcript
-窄叶火棘,69,窄叶火棘,Pyracantha angustifolia,high,
-小叶棠梨?,70,小叶棠梨,Pyrus sp.,medium,
-牛筋条,71,牛筋条 (segment 2),Dichotomanthes tristaniicarpa,medium,71 read twice; see 77
-西南风铃草,72,西南风铃草,Campanula pallida,high,
-黄毛青冈?,73,黄毛,Quercus delavayi?,low,name cut off; could also be 黄毛草莓
-青蛇藤,74,青蛇藤,Periploca calophylla,high,
-羊耳菊,75,羊耳菊,Duhaldea cappa,high,
-假酸浆,76,假双姜,Nicandra physalodes,medium,jiǎ suān jiāng
-云南豆腐柴?,77,第 71云南豆腐柴 (segment 3),Premna yunnanensis,low,77 never heard; 71 heard twice; 七十七 likely misheard as 七十一
-小叶珍珠栒子,78,小叶珍珠荀子,Cotoneaster sp.?,high,confirmed by user (荀子 read as 栒子 like rows 1-5); not a standard species name
-青羊参,79,青阳生,Cynanchum otophyllum,medium,
-天女木兰?,80,天女木兰,Oyama sieboldii,low,"NE China species, unusual with the rest; check source"
+﻿best_guess_cn,no,woody,life_form,family_cn,asr_text,latin_guess_unverified,confidence,note
+钝叶栒子,1,木本,灌木,蔷薇科,顿叶寻子,Cotoneaster hebephyllus,high,
+黄杨叶栒子,2,木本,灌木,蔷薇科,黄杨叶，荀子,Cotoneaster buxifolius,high,
+木帚栒子,3,木本,灌木,蔷薇科,第三木走寻子,Cotoneaster dielsianus,high,ASR: 第三木走寻子
+准噶尔栒子,4,木本,灌木,蔷薇科,准格尔栒子,Cotoneaster soongoricus,high,
+小叶栒子,5,木本,灌木,蔷薇科,小叶荀子,Cotoneaster microphyllus,high,
+黑莓?,6,木本,灌木,蔷薇科,黑莓,Rubus sp.,medium,check source
+合欢,7,木本,乔木,豆科,合欢,Albizia julibrissin,high,
+毛叶合欢,8,木本,乔木,豆科,毛叶合欢,Albizia mollis,high,
+小叶女贞?,9,木本,灌木,木犀科,细女贞,Ligustrum quihoui?,low,细女贞 is not a standard name
+大叶女贞?,10,木本,乔木,木犀科,第十大雁女贞,Ligustrum sp.,low,yàn heard for yè?
+牛奶子?,11,木本,灌木,胡颓子科,牛子瓜,Elaeagnus umbellata?,low,unclear audio
+珊瑚樱,12,木本,灌木,茄科,珊瑚樱,Solanum pseudocapsicum,high,
+红豆杉,13,木本,乔木,红豆杉科,红豆杉,Taxus sp.,high,
+扁担杆,14,木本,灌木,锦葵科,扁担杆,Grewia biloba,high,
+饿蚂蝗,15,木本,灌木,豆科,恶蚂蝗,Desmodium multiflorum,high,
+象鼻藤,16,木本,木质藤本,豆科,象鼻藤,Dalbergia mimosoides,high,
+滇黔黄檀,17,木本,木质藤本,豆科,癫痫黄痰,Dalbergia yunnanensis,medium,"diān qián huáng tán, misheard as 癫痫黄痰"
+小鞍叶羊蹄甲,18,木本,灌木,豆科,小叶羊蹄甲,Bauhinia brachycarpa var. microphylla,medium,
+白木香,19,木本,木质藤本,蔷薇科,白香木 / 白木香 (repeated),Rosa banksiae?,medium,"speaker corrected themselves; probably the rose (next to 20), not Aquilaria"
+长尖叶蔷薇,20,木本,木质藤本,蔷薇科,长尖叶蔷薇,Rosa longicuspis,high,
+小石积,21,木本,灌木,蔷薇科,小石鸡,Osteomeles schwerinae,high,
+三角叶须弥菊,22,草本,草本,菊科,三角叶须弥菊,Himalaiella deltoidea,high,
+尼泊尔桤木,23,木本,乔木,桦木科,尼泊尔凯木,Alnus nepalensis,high,
+铁冬青,24,木本,乔木,冬青科,铁冬青,Ilex rotunda,high,
+黄果火棘?,25,木本,灌木,蔷薇科,黄果火棘,Pyracantha sp.,medium,
+柳杉,26,木本,乔木,柏科,柳杉,Cryptomeria japonica var. sinensis,high,
+厚皮香,27,木本,乔木,五列木科,厚皮香,Ternstroemia gymnanthera,high,
+云南杨梅,28,木本,灌木,杨梅科,云南杨梅,Myrica nana,high,
+干香柏,29,木本,乔木,柏科,干香柏,Cupressus duclouxiana,high,
+棕榈,30,木本,乔木,棕榈科,棕榈,Trachycarpus fortunei,high,
+香樟,31,木本,乔木,樟科,香樟木,Cinnamomum camphora,high,
+车桑子,32,木本,灌木,无患子科,阳山子,Dodonaea viscosa,high,confirmed by user
+钝萼铁线莲,33,木本,木质藤本,毛茛科,钝萼铁线莲,Clematis peterae,high,
+斑鸠菊,34,木本,灌木,菊科,斑鸠菊,Vernonia esculenta,medium,
+小蓝雪花,35,木本,灌木,白花丹科,小蓝雪花,Ceratostigma minus,high,
+云南松,36,木本,乔木,松科,云南松,Pinus yunnanensis,high,
+云南野扇花,37,木本,灌木,黄杨科,云南野上花,Sarcococca wallichii,high,
+马兰,38,草本,草本,菊科,马兰,Aster indicus,high,
+小舌紫菀,39,木本,灌木,菊科,小蛇子网,Aster albescens,medium,xiǎo shé zǐ wǎn
+粘山药,40,草本,草质藤本,薯蓣科,年山药,Dioscorea hemsleyi,medium,
+灰毛莸,41,木本,灌木,唇形科,灰毛柚,Caryopteris forrestii,high,
+刺槐? / 刺葵?,42,木本,乔木,未定,刺魁,Robinia pseudoacacia? / Phoenix loureiroi?,low,two candidates
+火把花,43,木本,灌木,唇形科,火把花,Colquhounia coccinea var. mollis,high,
+白背石栎?,44,木本,乔木,壳斗科,白背石栗,Lithocarpus sp.,low,
+斜栎,45,木本,乔木,壳斗科,斜力,Quercus sp.? (斜栎 not a standard name; 槲栎 Quercus aliena?),high,confirmed by user
+锥栗,46,木本,乔木,壳斗科,追力,Castanea henryi,high,confirmed by user
+胡颓子,47,木本,灌木,胡颓子科,胡秃子,Elaeagnus pungens,high,
+蝇子草,48,草本,草本,石竹科,绳子草,Silene sp.,high,
+川续断,49,草本,草本,忍冬科,小序断川续断,Dipsacus asper,medium,prefix 小序断 unclear
+沙针,50,木本,灌木,檀香科,沙针,Osyris lanceolata,high,
+浆果薹草,51,草本,草本,莎草科,酱果苔草,Carex baccans,high,
+野豌豆,52,草本,草本,豆科,野豌豆,Vicia sp.,high,
+山杨梅?,53,木本,乔木,杨梅科,山杨梅,Myrica sp.,medium,
+毛叶珍珠花,54,木本,灌木,杜鹃花科,毛叶珍珠花,Lyonia villosa,high,
+川滇绣线菊,55,木本,灌木,蔷薇科,川滇绣线菊,Spiraea schneideriana,high,
+金丝梅,56,木本,灌木,金丝桃科,金丝梅,Hypericum patulum,high,
+牵牛,57,草本,草质藤本,旋花科,牵牛,Ipomoea nil,high,
+粉花绣线菊,58,木本,灌木,蔷薇科,粉花铁线菊,Spiraea japonica,high,
+滇朴,59,木本,乔木,大麻科,颠扑,Celtis tetrandra,high,
+间型沿阶草,60,草本,草本,天门冬科,街行沿阶草,Ophiopogon intermedius,high,
+黄药大头茶,61,木本,乔木,山茶科,黄药大头茶,Polyspora chrysandra,high,
+花椒? / 山胡椒?,62,木本,灌木,未定,山椒,Zanthoxylum sp.? / Lindera sp.?,low,
+光叶决明,63,木本,灌木,豆科,观叶决明,Senna floribunda,high,
+云南油杉,64,木本,乔木,松科,云南油杉,Keteleeria evelyniana,high,
+西南粗糠树,65,木本,乔木,紫草科,西南粗糠树,Ehretia corylifolia,high,
+金弹子,66,木本,灌木,柿科,金弹子,Diospyros armata?,medium,
+铁仔,67,木本,灌木,报春花科,铁仔 / 铁子,Myrsine africana,high,
+鬼针草?,68,草本,草本,菊科,鬼** (masked by ASR),Bidens pilosa?,low,word masked in transcript
+窄叶火棘,69,木本,灌木,蔷薇科,窄叶火棘,Pyracantha angustifolia,high,
+小叶棠梨?,70,木本,乔木,蔷薇科,小叶棠梨,Pyrus sp.,medium,
+牛筋条,71,木本,灌木,蔷薇科,牛筋条 (segment 2),Dichotomanthes tristaniicarpa,medium,71 read twice; see 77
+西南风铃草,72,草本,草本,桔梗科,西南风铃草,Campanula pallida,high,
+黄毛青冈?,73,木本,乔木,壳斗科,黄毛,Quercus delavayi?,low,name cut off; could also be 黄毛草莓
+青蛇藤,74,木本,木质藤本,夹竹桃科,青蛇藤,Periploca calophylla,high,
+羊耳菊,75,木本,灌木,菊科,羊耳菊,Duhaldea cappa,high,
+假酸浆,76,草本,草本,茄科,假双姜,Nicandra physalodes,medium,jiǎ suān jiāng
+云南豆腐柴?,77,木本,灌木,唇形科,第 71云南豆腐柴 (segment 3),Premna yunnanensis,low,77 never heard; 71 heard twice; 七十七 likely misheard as 七十一
+小叶珍珠栒子,78,木本,灌木,蔷薇科,小叶珍珠荀子,Cotoneaster sp.?,high,confirmed by user (荀子 read as 栒子 like rows 1-5); not a standard species name
+青羊参,79,草本,草质藤本,夹竹桃科,青阳生,Cynanchum otophyllum,medium,
+天女木兰?,80,木本,乔木,木兰科,天女木兰,Oyama sieboldii,low,"NE China species, unusual with the rest; check source"
